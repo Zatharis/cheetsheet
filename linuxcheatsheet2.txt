@@ -1,0 +1,993 @@
+Users and groups notes
+
+Objectives of the lesson
+
+- describe multi-user setup
+- explain benifits of multi-user setup
+- Learn to create and use linux groups
+
+Why have multiple users?
+
+Without it end users could shut down servers or install whatever they wanted to the server or even overwrite the configurations
+
+Also, if users of the server became comprimized without an individual account, the whole server is then also comprimized.
+
+Making users prevents all that exposure and allows the server owner to allot how much memory a user is allowed to use on the server.
+
+UID (User ID):
+-The unique identifier of a user account, which is a number
+-Numbers under 1000 reserved for system users
+-Numbers 1000 and above are used for tradditional accounts
+
+examples:
+UID of root is 0
+sshd has a UID of 74
+
+as for where the UID is mapped to user accounts, that is within /etc/passwd
+
+Best Pracitces for Usernames:
+-all lowercase
+-all one word
+
+Usernames can be changed, but not the ID.
+
+more about /etc/passwd:
+What's inside?
+-Username
+-UID
+-Primary Group GID
+-Password Indicator (look in /etc/shadow)
+-User information
+-Home directory
+-Default shell
+
+About /etc/shadow:
+The directory contains password and login information.
+-Username
+-yescrypt hashed password
+-The date the password was last changed, based on days from epoch (jan 1, 1970)
+-Number of days before the password can be changed
+-The amount of days before the password has to be changed
+-The number of days the user will get a warning to change their password
+
+about /etc/skell:
+The directory is the skeleton structure of new user accounts.
+-Copied when a user account is created
+-Good place to store user configuration files
+-Default required directories 
+-only root or sudo can reach and edit this directory
+
+Adding users:
+The command to add users is useradd or adduser
+-adduser is debians's wizzard style user creator
+-by default user is under a group of their own name
+-without a password, users can't login
+
+examples of commands:
+
+[useradd]
+The structure:
+useradd [options] login
+
+example uses:
+useradd -m dylan (create the user account dylan)
+useradd -m -b /home2 dylan (create the account in designated directory)
+useradd -m -c "Dylan Camlis" dylan (creates the account with the comment Dylan Camlis
+
+[Passwd]
+the structure:
+passwd [options] [login]
+
+example uses:
+passwd (Change password for current user)
+passwd dylan (only root, prompts user for new password to dylan)
+passwd -e dylan (makes the user dylan expire immediately)
+
+[chpasswd]
+the structure:
+chpasswd[options]
+
+used for scripting passwords in bash:
+//changing a password with script
+"echo dylan: "$tudent1! | chpasswd"
+ 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Enforcing password policies:
+
+the policies are within libpam-pwquality
+
+the config is within /etc/security/pwquality.conf, features include
+-Minimum length
+-Quality requirements
+-Dictionary check
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Managing users:
+
+[usermod]
+The structure:
+usermod [options] user
+
+example uses:
+usermod -md /home3/dylan dylan (change dylan's home directory to the new directory, along with contents)
+usermod -l dylan (Locks the yser account)
+usermod -aG dev dylan (adds named user to dev group
+
+[chfn]
+The structure:
+chfn [-f full-name] [-o office] [-p phone] [-h h-phone] [username]
+
+example uses:
+chfn (open an interactive prompt to enter user information)
+chfn -f "Dylan Camlis" dylan (assign the full name of Dylan Camlis to dylan)
+chfn -o 68A dylan (Assign the office number 68A to dylan)
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Groups:
+
+apparently windows and linux are similar with group function, being able to use them to give permissions to users in groups over adjusting individual users.
+
+users have a primary group, usually the same name as itself, and can be assigned a secondary group.
+Similar to UID, GID starts at 1000 for users and goes up from there.
+
+
+Group Passwords:
+
+command is gpasswd
+also possible to change groups at userlevel with newgrp and the group password, though very unsecure as a method.
+
+
+
+about /etc/group:
+Stores group information, including:
+-group name
+-password indicator
+-GID
+-usernames of group members
+
+about /etc/gshadow:
+stores the login and password information of groups, including:
+-group name
+-SHA512(default) hashed password
+-the administrator of the group
+-usernames of the group members
+
+[groupadd]
+The structure:
+groupadd [options] group
+
+example uses:
+groupadd student (creates a group called student)
+groupadd -r webserver (creates a system group called webserver)
+groupadd -g 1001 instructor (create the instructor group with the group id of 1001)
+
+[gpasswd]
+The structure:
+gpasswd [options] group
+
+example uses:
+gpasswd printers (create password for named group)
+gpasswd -a dylan printers (add user dylan to printers group)
+gpasswd -d bob printers (removes user bob from printers group)
+
+[newgrp]
+The structure:
+newgrp [-] group
+
+root will not be asked for pass, but other users will.
+
+example uses:
+newgrp developers (will prompt user for the password to the developers group)
+newgrp - developers (will promt user for the password to the group and re-initialize the user environment
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Files and permisions notes
+
+Objectives:
+-Know how to use file permissios effectively
+-understand umask value
+-understand how to set umask
+
+why have file permissions?
+-prevent user cross use
+-prevent one user from shutting down all users
+
+ls -l will show permissions as rwx
+
+Read
+Write
+Execute
+
+as well as number of links to the file, user owner, and group owner.
+
+The persmissions take up a 10 character string.
+for that string, each character is a permission.
+
+The first character can represent:
+- [a regular file]
+b [block special]
+d [directory
+l [symbolic link]
+s [socket]
+p [named pipe]
+c [character device file]
+  -a device that appears as a regular file
+
+The next 9 characters belong to 3 groups.
+
+-userpermissions (based on user owner)
+-grouppermissions (based on group owner)
+-otherpermissions (all other users)
+
+each is broken into rwx
+-r read | r = 4
+-w write | w = 2
+-x execute | x = 1
+
+6 = rw
+7 = rwx
+
+user group other
+---   ---   ---
+rwx-rw-r
+
+
+Something like 644 = rw-r--r--
+as each number represents a character section.
+
+on a file there is a sticky bith with permissions for group or user execution.
+-not a script but a created and compiled program
+
+an example is root running passwd when a regular user calls it.
+
+when assigning perimissions, use chmod, it would be followed by u+s or g+s
+
+chmod stands for change mode and is used in pairing with number or letter permissions
+
+chown means change owner.
+
+used to change owner of file.
+
+Commands:
+[chmod]
+The structure:
+chmod [options]
+
+example uses:
+chmod ug0+rwx (allows all to read, write and execute)
+chmod 777 file (allows all to read, write and execute file)
+chmod +r u+wx (allows all to read and user level to write, and execute
+
+[chown]
+The structure:
+chown [options] [owner] [[:group]] file
+
+example uses:
+chown franco file (change user to franco on the file)
+chown dylan:www folder (change user to dylan and group to www)
+
+[umask]
+The structure:
+umask [-S] [mask]
+
+example uses:
+umask (display current value)
+umask 022 (sets umask value to 022)
+umask 077 (Sets umask value to 077)
+
+
+About umask:
+Umask is a command used to set a value we subtract from permisions, as an example starting with rw-rw-rw-, to remove write from other we would want to subtract 2.
+
+to do that we would do:
+umask 002
+
+
+Umask can be changed in the following directories:
+~/.bashrc (done by a user)
+/etc/profile (set the default globally)
+/etc/bash.bashrc (the global bashrc file)
+
+It is also possible to create a new profile configuration file in /etc/profiles.d/
+ex: /etc/profile.d/set-umask.sh
+
+also the pam module with pam_umask to configure the umask in /etc/pam.d/common-session.
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Installing and updating software notes
+
+Objectives:
+-Learn how to install software
+-Learn how package managers work
+-learn about depenencies
+
+We used to have to compile source code after downloading it, or store it as a script before package managers.
+It would tell you what dependencies are missing and still does after aborting the operation when not finding the required dependencies to use.
+
+Dependencies are software libraries that a program uses. The reason to use them is to save on time without having to create the same programs over and over, allowing software to be developed quicker and with modularity.
+
+Yada yada installing dependiencies simultaniously and missmatching source versions leading to use of packager managers.
+
+what is a package?
+sofware package includes:
+-Scripts
+-Programs
+-Files
+-Directories
+-List of dependiencies
+
+programs are executables and source code to be compiled.
+
+Package management systems are sets of utilities that allow for package:
+-installation
+-upgrading
+-removal
+-searching
+
+all done based on a local database
+local database is synced with remote repositories
+
+About repositories:
+
+A repository is a server that holds packages and package information
+-can be located on the internet
+-hosted internally
+-stored on the installation dvd
+
+each distribution has at least one central repo, with packages tested and compiled for that distro.
+
+each distro has different package delivery standards.
+
+About Repository Configuration Files:
+A repository configuration file contains information about the repository, such as:
+-Name
+-Location (URL)
+-Alternate locations (mirror)
+
+for debian the config files are in /etc/apt/sources.list
+
+an example being:
+deb.debian.org/debian/ bullseye-updates main
+
+package formats
+
+.deb for debian based distros
+ex: debian ubuntu, MX linux
+also may contain source or pre-compiled binries
+
+.rpm for redhat based distros
+for example CentOS
+May contain source or pre-compiled binaries
+
+.tgz/.targz for source code compilation
+contains xompressed version of source code to be installed
+
+about debian package manager (dpkg)
+dpkg can:
+-install
+-uninstall
+-upgrade
+-query and verify deb packages
+-Maintain a record of installed packages
+-Cannot automatically install dependencies
+-Does not communicate with repository
+
+[dpkg/dpkg-query]
+The Structure:
+dpkg [options] action
+dpkg-query [options] action
+
+example uses:
+dpkg-query --list tmux (query for the tmux package)
+dpkg-query --list (query for every package)
+dpkg -i tmux-2.4.2.e17_x86_64.deb (Install tmux from file)
+dpkg -r tmux (removes the tmux package)
+
+about apt:
+apt = advanced package tool
+-front end manager for dpkg packages
+-installs package and dependencies when required
+-manages software upgrades from a repository
+-deals with managing all potential software from repositories
+
+[apt]
+
+example uses:
+
+apt list --installed (lists installed packages)
+apt list --upgradeable (lists upgradable packages)
+apt list --all-version (lists all versions of installed packages)
+apt list --installed tmux (lists installed version of named package)
+apt list --upgradable tmux (lists upgradable versions of named package)
+apt list --all-version tmux (lists all versions of named package)
+apt install tmux (installs tmux package)
+apt search tmux (searches for the tmux package)
+apt-file search bin/tmux (finds packages that provide the tmux file)
+apt info tmux (provides info on the tmux package)
+apt update (update the package listing)
+apt upgrade (upgrades installed packages)
+
+Why use dpkg?
+software packages maintained in server repositories are generally old and thoroughly tested, therefore considered stable.
+sometimes newer versions are wanted for latest features.
+in such cases you'll have to download the latest version manally and install it using dpkg (this means dealing with dependencies too)
+
+Other package types include flatpak, snap packages and appimage.
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SSH notes
+
+Objectives:
+-Learn how SSH works
+-Learn the functions of SSH
+-Learn how to use the key authentication with SSH
+
+Secure Shell (SSH)
+what is it?
+- A protocol that allows remote connection to a system and remote use of commandline, and potentially gui protocols.
+- Allows for SFTP transfers
+- Allows SSH tunnels, allowing the tunneling of your connection through a server located elsewhere
+- Most linux distros come wuth an SSH server preinstalled because it is considered secure.
+Default port is 22
+
+Symmetric Encription background info:
+Symmetric encryption- is encryption in which one key is used to both encrypt and decrypt the information
+The key is generally called a shared secret
+in SSH the shared secret is session specific and a new one is generated for each client that connects
+There are a variety of connection algorithims such as AES, or Blowfish
+
+Asymmetric Encryption background info:
+Asymmetric Encryption - is encryption in which a public key is shared to encrypt the data and a private key is used to decrypt the daya on the server end.
+The asymmetric encryption is only used in establishing the session.
+example protocols would be Deffie-Hellman Elliptic Curve Deffie-Hellman
+
+How does SSH work?
+-First a TCP session is established via TCP handshake
+-Sever then presents accepted encryption protocols and versions, as well as auth key for client to verify the server. if pair is matching, connection will follow.
+-Client will also recieve public key for server, client will verify key with historical reccords (if available) and connect
+-first asymmetric encryption is used to establish securred session
+-Then Symmetric encryption is used to share session data securely
+
+OpenSSH Server:
+-Most common SSH server
+-comes preinstalled on Debian
+-configuration within /etc/ssh/sshd_config
+-service name sshd
+
+about /etc/ssh/sshd_config:
+-good idea to disable remote login for root
+-can disable ciphers and algorithms that are considered insecure
+-can give specific permissions to specific groups, for example you can force the shell to be SFTP
+
+about ~/.ssh/known_hosts:
+-The directory contains all stored authenticated servers
+  -public keys are stored when a user accepts a new key and stores it permanetly for furture reference
+ex:
+[php.scweb.ca,204.225.7.45 ecdsa-sha2-tistp256 AAAAE2VjZHNhLXNoYTItbmlzHAyNTY...
+
+-If the key is changed, most SSH clients will not allow you to connect, until you remove the line from known_hosts
+ -For security you should verify the key through another means, like a phone call. (off net)
+
+Opening a remote shell:
+-One of the most common uses of an SSH server is remote administration
+-SSH allows you to open a remote terminal and run any commands as if you were connected directly
+-Make sure you don;t run the shutdown command remotely
+-You can also connect to run a single command
+
+[ssh]
+The structure:
+ssh[options] [user@]hostname [command]
+
+example uses:
+ssh php.scweb.ca (Connect to the server and login as current user on the client system)
+ssh root@php.scweb.ca (Connect to the server and login as user root)
+ssh -C root@php.scweb.ca (Connect to server with compression enabled)
+ssh -p 50022 server.com (Connect to port 50022)
+
+File transfers:
+SSH servers also support file transfer
+There are 2 common methods
+  -SFTP (Secure File Transfer Protocol)
+    -Functions similar to ftp
+    -much cleaner from a system perspective
+  -SCP (Secure Copy)
+    -Works similar to copy command, cp
+
+[scp]
+The structure:
+scp [options [[user@host1:]]file1 [[user@host2:]]file2
+
+example uses:
+scp root@php.scweb.ca:~hello.txt/tmp/ (Cop the file hello.txt file from home directory of root on server to /tmp on current host)
+scp /etc/hosts root@php.scweb.ca:/etc/hosts (Copy your local copy of hosts to php.scweb.ca's same directory)
+
+[sftp]
+The structure:
+sftp [user@host]host
+
+example: sftp root@php.scweb.ca
+
+commands while connectd:
+- put (upload a file to the server)
+- get (Download a file from the server)
+- lls (List local files)
+- ls (list remote files)
+- lcd (change local directory)
+- cd (change remote directory)
+- lmkdir (make a directory locally)
+- mkdir (make a directory remotely)
+- exit (exit sftp)
+
+Scripting SSH/SFTP
+with all above commands there is no password option.
+ -The password must be wntered manually by the user.
+ -this means we can't easily script any of the commands above.
+There are 2 solutions to scripting SSH
+ -sshpass - a command that wraps around ssh command and provides a password, however the password would be in plain text in the scripts (bad practice)
+ -SSH Key Authentication - Using keys to authenticate the user simlar to how the user autenticates the server.
+
+[sshpass]
+Works by expeting the promtpt password
+
+The structure:
+sshpass [-ffilename|dnum|-ppassword|-e] [options] command arguments
+
+examples of use:
+sshpass -"password" ssh root@php.scweb.ca (Connect using ssh to the server with the password password)
+sshpass -f"pass.txt" sftp root@php.scweb.ca (Connect using sftp to the server with the password as the first line in the pass.txt file)
+
+{Should NEVER USE sshpass}
+
+about /.ssh/authorized_keys:
+-The file that each server's home directory that stores accepted authentication keys
+-Can manually put public keys of authenticated users in this file or have ssh-copy-id to add keys for you.
+
+[ssh-keygen]
+Used to generate authentication keys to be stored in authorized_keys.
+The structure:
+ssh-keygen [-b bits] -t[dsa | ecdsa | ed25519 | rsa] [-N new_passphrase]
+
+example uses:
+
+ssh-keygen (for I believe a wizard stlyle key creation)
+ssh-keygen -t rsa -b 4096 -C "fiacobacci@stclaircollege.ca" (Will create a 4096 bit RSA key, with the email specified)
+
+[ssh-copy-id]
+uses ssh to cop the generated key over to the server, it will prompt for the users password.
+The structure:
+ssh-copy-id [-i identity_file] [-p port] [user@]hostname
+-default file is newest file that matches /.ssh/id*.pub
+example: ssh-copy-id fiacobacci@php.scweb.ca
+
+Scripting with SSH keys:
+if I have configured SSH keys then scripting a connection or transfer should be easy, simply by calling the SSH command
+ -unless a passphrase was added to the key, for scripting, avoid having a passphrase
+ -if not scripting any commands then for security DO have a passphrase for the key
+
+Using Multiple Keys on a system:
+If you have multiple SSH keys for your SSH client, you can use ~/.ssh/config to configure which key is used when.
+ -this can be different based on a username and host combination
+
+Example:
+Host php.scweb.ca
+Hostname php.scweb.ca
+IdentityFile ~/.ssh/id_rsa
+User root
+
+Host php.scweb.ca
+Hostname php.scweb.ca
+IdentityFile ~/.ssh/fiacobacci
+User fiacobacci
+
+
+SSH Tunnels:
+SSH tunnels can be used to connect to other hosts on a remote network
+ - for example connecting to an RDP server that's only accessible internally through an externally available SSH server
+
+They can also be use to create a SOCKS proxy where you can route all traffic through an SSH server
+ -For example I could route all my web traffic through my SSH server
+
+SSH tunnel commands:
+
+ssh -D 2001 root@server.com (Hosts a socks proxy on your local machine on port 2001 and route traffic through your SSH server)
+ssh -L 54000:10.13.37.2:3389 root@server.com (Host an ssh tunnel on port 54000 locally that routs to the RDP server at the remote network 10.13.37.2)
+ssh -R 54000:10.13.37.2:3389 root@server.com (Host an ssh tunnel on port 54000 on the remote server that routes to 172.16.2.4 locally)
+
+-L = Locally opens
+-R = Remotely Opens
+-D = Dynamic proxy
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Bash Scripting notes p1
+
+Objectives:
+-Learn about BASH shell
+-Learn of other shells
+-Learn how to sue the BASH shell effectively for scripting
+-Learn about BASH shell variables
+-Learn systemmd basics
+
+What is a Shell?
+- A command line interpreter
+ - it is an interpretive language like JavaScript
+-users direct the iperation of a computer by issuing commands
+-files can also contain commands and be interpreted, these are called Scripts
+
+Why is shell so important?
+-Everything on Linux is tied directly to the shell
+-Desktop environments are refrenced as graphical shells
+ -the GUI provide a front end and drawing potential for shell commands
+  ex: Firefox is actually the command firefox
+
+The BASH shell:
+THe bash shell is an iteractive shell that inclides:
+-commands to manipulate files/directories
+-commands to run programs
+-conditional statements
+-other scripting features
+To use the BASH shell you can type commands
+Can also place the commands in a BASH script and run the script
+
+Script Execution:
+All scripts have to use an interpreter
+The interpreter should be specified on the first line of the script
+ -the first line should start with the shebang #!
+  -#!/bin/bash
+  -#!/bin/python
+  -#!/bin/node
+  -#!/bin/zsh
+  -#!/bin/csh
+
+Scripts are just text files, however they have to be executable
+
+First create the script using vi
+
+once you have created the file you add executable to file with chmod u+x script
+To run the script use full path of script, ex:
+ -/home/franco/bin/script.sh
+ -./script.sh (remember that ./ is the current directory)
+
+when should we script things?
+Anytime a task must be repeated
+Sometimes you'll need a script to start or stop a service correctly (especially if you are not useing systemd)
+Anytime you are likely to forget a compex set of arguments to commands
+ -for example: renewing certificates with let's encrypt
+
+Bash Variables:
+Variables are defined by the name followed by an =
+ - note there cannot be a space before the equals
+all variables are accessed with $ followed by the name of the variable
+
+// setting variable
+var= "Example"
+// calling variable
+echo $var
+
+BASH built in variables:
+
+PATH - the path variable is used to describe where the shell can find executable programs (denoted by file permissions)
+IFS - defines the internal field separator, by default any whitespace
+PWD - current working directory
+USER - current user
+HOME - current user's home directory
+
+BASH Positional Parameters:
+
+$0 - stores the script name
+$1 - $9 - stores the first 8 arguments passed into the script
+$? - stores the exit code of the last program run
+$@ - all the arguments passed in, space separated and quoted
+$* - all the arguments passed in as a single word
+$# - the number of arguments passed in
+$$ - the PID of the script
+
+The IFS variable and Spaces
+by default, spaces are part of the IFS variable, meaning they are used to seperate commands and command arguments
+what if you need to include a space argument?
+ -escape it with a backslash \
+ -mkdir My\ Documents
+ -use quotes
+ -mkdir "My Documents"
+ -mkdir 'My Documents'
+
+Quoting in BASH:
+
+In BASH anything qoted in single quotes will be taken literally
+ -echo '$PATH' will output $PATH
+While quoting with double quotes, BASH will parse the quoted string for escaped characters like variables and replace them
+ -echo "$USER" will output root
+
+Wildcard Expansion
+Bash supports the use of wildcards when referring to files and directories
+For example: 
+ -ls *.* will show every file with an extension
+ -cat * will cat every file in the current directory
+
+Conditional Statements:
+
+The if statement checks for successful executuin of the last command
+if statements end with fi
+example:
+if {command}; then
+	{run if true}
+fi
+
+if ping -c 1 google.ca; then
+	elinks google.sa
+fi
+
+Backticks `:
+
+in BASH if you want the output of a command to be used you can use backticks
+
+#!/bin/bash
+files= `ls`
+echo $files
+
+Alternatively you can use $() around your command
+
+#!/bin/bash
+files=$(ls)
+echo $files
+
+In order to run logical checks we use a command called [test]
+ -man test for more details
+
+Alternatively the command is called [ which must have ] as the last argument
+ -The square bracket command was created to mirror other languages
+
+if [ $1 -gt 5 ]; then
+	echo "$1 is greater than 5";
+fi
+
+BASH loop: for in
+example of loop:
+for i in `ls`; do
+	echo $i
+done
+
+BASH loop: for
+-C style for loop
+for (( i=0; i<10; i++ )); do 
+	echo "Iteration $i"
+done
+
+BASH: functions
+functions can have paramerters that are accessed with the positional variables
+Example:
+function funArg() {
+	echo $1
+}
+
+funArg test
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Bash Scripting notes part 2
+
+Objectives:
+-Learn how to create arrays
+-Learn how to manipulate strings
+-Learn about herdoc syntax
+-Learn about random numbers
+-Formatting text in bash
+
+Bash String Manipulation:
+${var:start:length} - get a substring
+${var/match/replace} - replace the first occurrence of match with replace
+${var//match/replace} - replace all instances of match with replace
+
+Math in Bash:
+Surround math equations in $(()) t calculate values in bash, this will be an arithmetic expression
+ex:
+echo $((4+2))
+
+
+Random numbers:
+To generate a random number in bash you can use $RANDOM, it is a variable that will return a random number
+To specify a range you have to do some arithmetic
+$(($RANDOM%10+1)) a random number between 1 and 10, use modulus division by your range size, and add your minimum value
+$((RANDOM%11+10)) a random number between 10 and 20
+
+Arrays in bash:
+declare -a arrayName=(item1 item2 item3)
+arrayName=(item1 item2 item3)
+arrayName[0]=item1
+arrayName[1]=item2
+
+To access elements of an array you can use the following syntax
+${arrayName[0]} = first element
+${arrayName[1]} = second element
+To acces all elements of an array
+${arrayName[@]} = array expansion into list
+ -Note in this case if this is quoted "${arrayName[@]}" then each array element will be quoted when creating a list
+
+We can also use:
+ ${arrayName[*]} = array expansion into list
+ - note in this case if this is quoted "${arrayName[*]}" then the list is combined into a single element with a seperater from IFS (usally space)
+
+To access the size of the array you can use the #
+ - ${#arrayname[@]}
+
+Associative Arrays in bash:
+to declair an associative array we use: declare -A mapArray or declare -A array=( [key1]="value1" [key2]="value2" )
+to add a value: mapArray[server1]="10.42.53.3"
+to access an element: ${mapArray[server1]}
+to expend all values: "${mapArray[@]}"
+to expend all keys: "${!mapArray[@}"
+
+bash input redirection from variables:
+sometimes you want to recirect standard input from a variable, to do that use <<<
+
+ex:
+value="welcome"
+cat <<< $value
+the output of cat will be welcome
+
+Heredoc Syntax:
+Heredoc syntax allows us to send multiple lines of input to a command similar to redirecting from a file but without creating a file
+to use heredoc syntax we use <<{end of input inidcoator}, ex <<EOF
+
+sftp user@server.com <<EOF
+	putfile.txt
+	dir
+  EOF
+
+by default variables are expanded:
+  file=file.txt
+  sftp user@server.com <<EOF
+	put $file
+	dir
+  EOF
+
+Sometimes you may want to send the actual variable, to do that quote the end of input indicator with single quotes at the opening tag only:
+	ssh user@server.com << 'EOF'
+		echo $USER
+	EOF
+
+Bash Formatting
+Bash suports a lot of text formatting, including bold, underlining, invering background and foreground, changing colors of both the background and foreground as well.
+
+These features are depenent on the terminal.
+-for example, some terminals only support 8 colours, others can support up to 256
+-some support text blinking while most do not
+-it's also based on commands allowing the terminal to interpret the output
+
+Some commands also support viewing the formatting like less -R
+
+The first thing one has to do is use a bash escape character, \033 is most supported and recommended by prof.
+
+Next one must enter their code for the desired effect
+ex:
+echo -e "\033[1m test"
+the output is a bolded test.
+
+Once you have changed formatting it does not revert automatically, to revert use 0m:
+echo -e "\033[1m Test \033[0m"
+
+Changing color is just a matter of using a different number:
+echo -e"\033[32"
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Systemd, process signals and shortcuts notes
+
+objectives:
+-Review systemd
+-learn how to manage processes
+-learn about process signals
+-learn how to view open sockets
+
+
+systemd commands:
+systemctl start service - start a service
+systemctl enable service - enable service to start at system starup (creates a symlink from /lib/systemd/system to /etc/systemd/system)
+systemctl status service - check the service status
+systemctl restart service - stop then start the service
+systemctl reload service - if supported reload the service with new config files
+systemctl stop service - stop a service
+systemctl disable service - disable service at startup
+systemctl daemon-reload - used t reload the systemd configs
+journalctl - used to display systemd logs
+systemctl list-unit-files --type=service - list services
+
+Systemd target:
+systemd servvices have targets, depending on when you wish the service to start
+
+poweroff.target - when the computer is turned off
+rescue.target - a recovery mode where you can get access to a root terminal without a password
+multi-user.target - non-graphical mulit-user shell is availale 
+graphical.target - graphical multi-user shell is available
+reboot.target - when the machine reboots
+
+Managing Processes:
+To view the curent running processes you have a few options
+you can use the ps command for a snapshot
+you can use the top command for a live view
+you can use htop command for a better, more interactive live view (not installed by default)
+You can send signals to process to have them stop, and have them interpreted another way with custom coding
+ - use the kill command
+
+[ps]
+The Structure:
+ps [options]
+
+example use:
+ps (list processes tied to current shell)
+ps -ef (list all processes running, with full list of arguments
+
+ps can be used with grep to search for processes or their arguments
+
+Check out top and htop commands, shows live metrics
+
+Signals:
+
+Can use the man pages on signal, each signal has a number.
+
+Important ones for lesson:
+SIGINT - 2 (Send interrupt signal like ctrl + c)
+SIGTERM - 15 (Tell the process to terminate itself gracefully (can be caught and ignored))
+SIGKILL - 9 (Kill the process immediately)
+
+[kill]
+The structure:
+kill -[signal] [options] pid
+
+example uses:
+kill -9 1234 (send SIGKILL to process id 1234
+kill 342 (Send SIGTERM to process id 342
+
+[killall]
+Sometimes you want to kill all processes with a specific name, for that we can use killall
+The structure:
+kill [options] processName
+
+example uses:
+killall chrome (send SIGTERM to all chrome processes)
+killall -s 9 chrome (send SIGKILL to all chrome processes)
+
+Keyboard Shorcuts:
+Tab autocompletes
+ctrl + a (to go to the beginning of the line (like home))
+ctrl + e (to go to the end of the line (like home))
+ctrl + r (to search bash history (press it again to search further))
+ctrl + s (freeze your terminal(rooted back to teletypes))
+ctrl + q (unfreeze your terminal)
+ctrl + k (delete from cursor until end of line)
+ctrl + u (delete from the cursor until the beginning of the line)
+ctrl + l (clears the screen like clear command)
+!$ (when entering a command using !$ as the argument will use the previous command arguments for the current command arguments)
+!! (Call the previous command)
+!{number} (run command from {number} line of history
+Alt + f (move forward one word)
+Alt + b (move backward one word)
+Alt + l (convert 1 word to lowercase letters)
+Alt + u (convert 1 word to uppercase letters)
+Ctrl + z (send process to background)
+Ctrl + d (end of file character (allows you to log out))
+Ctrl + c (send SIGINT to active process)
+
+Git:
+git init - initilize a repository
+git clone {url} - clone a repository
+git pull - while in a git managed directory that has a remote repository, pull the latest changes
+git stage {file} - prepare changes to a file to be committed
+git restore {file} - discard changes to a file
+git commit - commit changes to the repository
+git log [-p] [file] - view change history on a file
+git show {commit hash} [:file] - show the file hisrtory of git in the directory
+git status - display the statys of the files in the directory
+
